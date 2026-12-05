@@ -1,6 +1,6 @@
 ######### Stan program example  ###########
 
-using MCMCChains
+using MCMCChains, Statistics
 using StanSample
 #using StatsPlots
 
@@ -30,6 +30,13 @@ rc = stan_sample(sm, data=observed_data);
 
 if success(rc)
   chns = read_samples(sm, :mcmcchains)
+  @test chns isa MCMCChains.Chains
+  @test names(chns, :parameters) == [:theta]
+  @test isempty(names(chns, :internals))
+  chns_int = read_samples(sm, :mcmcchains; include_internals=true)
+  @test :lp__ in names(chns_int, :internals)
+  @test size(chns, 1) == 1000 && size(chns, 3) == 4
+  @test 0.1 < mean(chns[:theta]) < 0.5
   
   # Describe the results
   chns |> display

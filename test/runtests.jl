@@ -1,8 +1,5 @@
 using StanSample, Test
 
-import CompatHelperLocal as CHL
-CHL.@check()
-
 if haskey(ENV, "CMDSTAN") || haskey(ENV, "JULIA_CMDSTAN_HOME")
 
   TestDir = @__DIR__
