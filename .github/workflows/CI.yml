@@ -3,75 +3,75 @@ name: CI
 on:
   push:
     branches:
-      - main
       - master
-    tags: ['*']
   pull_request:
-  schedule:
-    - cron: "0 0 * * *"
+  workflow_dispatch:
 
 concurrency:
-  # Skip intermediate builds: always.
-  # Cancel intermediate builds: only if it is a pull request build.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+  cancel-in-progress: true
 
+permissions:
+  actions: write
+  contents: read
 
 env:
-  CMDSTAN: "/home/worker/cmdstan-2.37.0/"
+  CMDSTAN_VERSION: "2.40.0"   # the only place to change the CmdStan version
 
 jobs:
   test:
+    name: Julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.version == 'nightly' }}
     strategy:
+      fail-fast: false
       matrix:
         version:
+          - 'lts'
           - '1'
-          #- 'nightly'
         os:
           - ubuntu-latest
         arch:
           - x64
-        exclude:
-          - os: windows-latest
-            arch: x86
-          - os: macOS-latest
-            arch: x86
     steps:
-      - name: Install extra dependency on main branch
-        shell: julia --project=. {0}
+      - uses: actions/checkout@v7
+
+      - name: Set CmdStan path
+        run: echo "CMDSTAN=/home/runner/cmdstan-${CMDSTAN_VERSION}/" >> "$GITHUB_ENV"
+
+      - name: Cache CmdStan build
+        id: cache-cmdstan
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.CMDSTAN }}
+          key: ${{ runner.os }}-cmdstan-${{ env.CMDSTAN_VERSION }}
+
+      - name: Download and build CmdStan
+        if: steps.cache-cmdstan.outputs.cache-hit != 'true'
+        working-directory: /home/runner
         run: |
-          println(pwd())
-          println(ENV["CMDSTAN"])
-          println(ENV["HOME"])
-      - run: |
-          OLDWD=`pwd`
-          cd ~
-          pwd
-          wget https://github.com/stan-dev/cmdstan/releases/download/v2.37.0/cmdstan-2.37.0.tar.gz
-          tar -xzpf cmdstan-2.37.0.tar.gz
-          ls -lia .
-          ls -lia ./cmdstan-2.37.0
-          ls -lia ./cmdstan-2.37.0/make
-          touch ./cmdstan-2.37.0/make/local
-          echo "STAN_THREADS=true" > ./cmdstan-2.37.0/make/local
-          cat ./cmdstan-2.37.0/make/local
-          make -C $CMDSTAN build
-          cd $OLDWD
-        env:
-          CMDSTAN: "/home/runner/cmdstan-2.37.0/"
-      - uses: actions/checkout@v2
-      - uses: julia-actions/setup-julia@v1
+          wget -q https://github.com/stan-dev/cmdstan/releases/download/v${CMDSTAN_VERSION}/cmdstan-${CMDSTAN_VERSION}.tar.gz
+          tar -xzpf cmdstan-${CMDSTAN_VERSION}.tar.gz
+          echo "STAN_THREADS=true" > ./cmdstan-${CMDSTAN_VERSION}/make/local
+          make -j"$(nproc)" -C "$CMDSTAN" build
+
+      - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
-      - uses: julia-actions/cache@v1
+      - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
-        env:
-          CMDSTAN: "/home/runner/cmdstan-2.37.0/"
+
       - uses: julia-actions/julia-processcoverage@v1
-      - uses: codecov/codecov-action@v2
+        if: matrix.version == '1'
+      - uses: codecov/codecov-action@v7
+        if: matrix.version == '1'
         with:
           files: lcov.info
+          fail_ci_if_error: false
+      - uses: coverallsapp/github-action@v2
+        if: matrix.version == '1'
+        continue-on-error: true
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: lcov.info
