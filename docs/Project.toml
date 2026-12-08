@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+StanSample = "c1514b29-d3a0-5178-b312-660c88baa699"
+
+[sources]
+StanSample = {path = ".."}
+
+[compat]
+Documenter = "1"
