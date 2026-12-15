@@ -29,10 +29,11 @@ function read_summary(m::SampleModel, printsummary=false)
 
   df = CSV.read(fname, DataFrame; delim=",", comment="#")
   
-  cnames = lowercase.(convert.(String, String.(names(df))))
+  # Rename by header name, not position: the column layout differs between
+  # CmdStan versions (<= 2.35: N_Eff, N_Eff/s; 2.40: MAD, ESS_bulk, ESS_tail).
+  cnames = lowercase.(String.(names(df)))
   cnames[1] = "parameters"
-  cnames[4] = "std"
-  cnames[8] = "ess"
+  replace!(cnames, "stddev" => "std", "n_eff" => "ess", "ess_bulk" => "ess")
   rename!(df, Symbol.(cnames), makeunique=true)
   df[!, :parameters] = Symbol.(df[!, :parameters])
   
