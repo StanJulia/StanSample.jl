@@ -33,7 +33,7 @@ function read_summary(m::SampleModel, printsummary=false)
   # CmdStan versions (<= 2.35: N_Eff, N_Eff/s; 2.40: MAD, ESS_bulk, ESS_tail).
   cnames = lowercase.(String.(names(df)))
   cnames[1] = "parameters"
-  replace!(cnames, "stddev" => "std", "n_eff" => "ess", "ess_bulk" => "ess")
+  replace!(cnames, "stddev" => "std", "n_eff" => "ess_bulk")
   rename!(df, Symbol.(cnames), makeunique=true)
   df[!, :parameters] = Symbol.(df[!, :parameters])
   

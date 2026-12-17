@@ -46,5 +46,5 @@ if success(rc)
   first(df, 5)
   
   df = read_summary(sm)
-  df[df.parameters .== :theta, [:mean, :ess]]
+  df[df.parameters .== :theta, [:mean, :ess_bulk]]
 end
