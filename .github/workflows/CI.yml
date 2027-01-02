@@ -14,6 +14,7 @@ concurrency:
 permissions:
   actions: write
   contents: read
+  id-token: write   # for the Codecov upload (use_oidc)
 
 env:
   CMDSTAN_VERSION: "2.40.0"   # the only place to change the CmdStan version
@@ -68,6 +69,8 @@ jobs:
         if: matrix.version == '1'
         with:
           files: lcov.info
+          disable_search: true   # only lcov.info, not CmdStan's own gcov files
+          use_oidc: true         # GitHub's OIDC token instead of a CODECOV_TOKEN secret
           fail_ci_if_error: false
       - uses: coverallsapp/github-action@v2
         if: matrix.version == '1'
