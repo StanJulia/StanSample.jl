@@ -74,6 +74,20 @@ See the (updated for cmdstan-2.29.0) RedCardsStudy example [graphs](https://gith
 
 In some cases I have seen performance advantages using both Julia threads and C++ threads but too many combined threads certainly doesn't help. Note that if you only want 1000 draws (using 1000 warmup samples for tuning), multiple chains (C++ or Julia) do not help.
 
+## Settings apply to one call
+
+Each call to `stan_sample()` starts from the default settings. Keyword arguments apply to that call only:
+```Julia
+rc = stan_sample(sm; data, num_chains=2, num_samples=2000)   # 2 chains, 2000 draws each
+rc = stan_sample(sm; data)                                   # 4 chains, 1000 draws each
+```
+
+To use the same settings repeatedly, keep them together and pass them in each call:
+```Julia
+settings = (num_chains=2, num_samples=2000)
+rc = stan_sample(sm; data, settings...)
+```
+
 ## Installation
 
 This package is registered. It can be installed with:
@@ -93,6 +107,32 @@ using StanSample
 See the docstrings (in particular `??StanSample`) for more help.
 
 ## Versions 
+
+### Version 8.0.0
+
+Breaking: `stan_sample()` no longer remembers settings from a previous call ([issue #82](https://github.com/StanJulia/StanSample.jl/issues/82)).
+
+Up to v7, `stan_sample()` stored each keyword argument in the SampleModel and never reset it. Only `data`, `init` and `show_logging` were reset on each call. On a next call without the keyword this is what happened:
+
+| Keywords | Next call in v7 |
+|---|---|
+| `num_samples`, `save_warmup`, `thin`, and `num_warmups` if warmup is saved | Wrong draws: cmdstan used its default but `read_samples()` used the old value, which gave rows of zeros or missing draws. |
+| `num_chains`, `use_cpp_chains`, `num_cpp_chains`, `num_julia_chains`, `check_num_chains`, `engaged`, `algorithm` | The old value was used again. |
+| `engine` | After a run with `:static`, NUTS was used again but a `max_depth` keyword was silently dropped. |
+| `delta`, `seed`, `sig_figs`, `metric`, `stepsize`, `max_depth` and the other tuning and output options | Sampling was right, but the model showed the old value. `stan_generate_quantities()` also used the old `sig_figs`. |
+
+1. Each call to `stan_sample()` now starts from the default settings and then applies the keyword arguments of that call. The model is not recompiled.
+2. `thin` is now passed to cmdstan. Before, it was ignored unless `save_warmup` was also given, and `read_samples()` returned only the first, unthinned, draws.
+3. `read_samples()` and `inferencedata()` now return all draws if `thin` does not divide the number of draws, and `inferencedata()` handles saved warmup draws with `thin`.
+4. `max_depth` no longer needs `engine=:nuts` to be given as well; before, cmdstan stopped with an error.
+5. `int_time` without `engine=:static`, and `max_depth` with it, now give a warning. Before, they were silently ignored.
+6. `init_bound` is now passed to cmdstan. Before, it had no effect.
+
+What to change in your code:
+
+1. If you set a keyword once and relied on it in later calls, e.g. `num_chains=2`, pass it in each call.
+2. If you assign settings directly, e.g. `sm.num_samples = 500`, pass them as keyword arguments. Assigned values are reset at the start of `stan_sample()`.
+3. Results obtained in v7 with `thin`, or with several calls on the same model with different `num_samples`, `num_warmups`, `save_warmup` or `thin`, are worth checking.
 
 ### Version 7.9-7.10
 

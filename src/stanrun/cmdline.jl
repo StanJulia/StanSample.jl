@@ -26,7 +26,7 @@ function cmdline(m::SampleModel, id; kwargs...)
     cmd = :num_samples in keys(kwargs) ? `$cmd num_samples=$(m.num_samples)` : `$cmd`
     cmd = :num_warmups in keys(kwargs) ? `$cmd num_warmup=$(m.num_warmups)` : `$cmd`
     cmd = :save_warmup in keys(kwargs) ? `$cmd save_warmup=$(m.save_warmup)` : `$cmd`
-    cmd = :save_warmup in keys(kwargs) ? `$cmd thin=$(m.thin)` : `$cmd`
+    cmd = :thin in keys(kwargs) ? `$cmd thin=$(m.thin)` : `$cmd`
     cmd = `$cmd adapt engaged=$(m.engaged)`
     cmd = :gamma in keys(kwargs) ? `$cmd gamma=$(m.gamma)` : `$cmd`
     cmd = :delta in keys(kwargs) ? `$cmd delta=$(m.delta)` : `$cmd`
@@ -40,7 +40,16 @@ function cmdline(m::SampleModel, id; kwargs...)
     # Algorithm section, algorithm can only be HMC
     cmd = `$cmd algorithm=$(string(m.algorithm))`
     if m.algorithm == :hmc
-        cmd = :engine in keys(kwargs) ? `$cmd engine=$(string(m.engine))` : `$cmd`
+        # cmdstan only accepts max_depth and int_time after the engine
+        if any(in(keys(kwargs)), (:engine, :max_depth, :int_time))
+            cmd = `$cmd engine=$(string(m.engine))`
+        end
+        if :int_time in keys(kwargs) && m.engine != :static
+            @warn "Keyword `int_time` is ignored, it needs `engine=:static`."
+        end
+        if :max_depth in keys(kwargs) && m.engine != :nuts
+            @warn "Keyword `max_depth` is ignored, it needs `engine=:nuts`."
+        end
         if m.engine == :nuts
             cmd = :max_depth in keys(kwargs) ? `$cmd max_depth=$(m.max_depth)` : `$cmd`
         elseif m.engine == :static
@@ -63,7 +72,7 @@ function cmdline(m::SampleModel, id; kwargs...)
     if length(m.init_file) > 0 && isfile(m.init_file[id])
       cmd = `$cmd init=$(m.init_file[id])`
     else
-      cmd = :init in keys(kwargs) ? `$cmd init=$(m.init_bound)` : `$cmd`
+      cmd = :init_bound in keys(kwargs) ? `$cmd init=$(m.init_bound)` : `$cmd`
     end
     
     cmd = :seed in keys(kwargs) ? `$cmd random seed=$(m.seed)` : `$cmd`

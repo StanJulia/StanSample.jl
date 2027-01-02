@@ -83,6 +83,74 @@ mutable struct SampleModel <: CmdStanModels
     save_diagnostics::Bool;
 end
 
+# Default settings of a SampleModel. Used by the constructor and by
+# `reset_settings!`, which `stan_sample` calls before applying its keywords.
+# Fields not listed here (name, file paths, commands) are not settings.
+const SAMPLE_DEFAULTS = (
+    # Threads and chains
+    num_threads = 4,
+    check_num_chains = true,
+    use_cpp_chains = false,
+    num_cpp_chains = 1,
+    num_julia_chains = 4,
+    num_chains = 4,
+
+    # Sample section
+    num_samples = 1000,
+    num_warmups = 1000,
+    save_warmup = false,
+    thin = 1,
+    seed = -1,
+    refresh = 100,
+    init_bound = 2,
+
+    # Adapt section
+    engaged = true,
+    save_metric = false,
+    gamma = 0.05,
+    delta = 0.8,
+    kappa = 0.75,
+    t0 = 10,
+    init_buffer = 75,
+    term_buffer = 50,
+    window = 25,
+
+    # Algorithm section
+    algorithm = :hmc,                  # or :fixed_param
+    engine = :nuts,                    # or :static
+    max_depth = 10,                    # :nuts only
+    int_time = 2pi,                    # :static only
+    metric = :diag_e,
+    metric_file = "",
+    stepsize = 1.0,
+    stepsize_jitter = 0.0,
+
+    # Input and output
+    use_json = true,
+    save_cmdstan_config = false,
+    sig_figs = 6,
+    summary = true,
+    print_summary = false,
+    show_logging = false,
+    save_diagnostics = false,
+)
+
+"""
+
+Reset all settings of a SampleModel to their defaults. The compiled model and
+the file paths are not changed.
+
+$(SIGNATURES)
+
+Not exported.
+"""
+function reset_settings!(m::SampleModel)
+    for (field, value) in pairs(SAMPLE_DEFAULTS)
+        setfield!(m, field, value)
+    end
+    m
+end
+
 """
 
 Create a SampleModel and compile Stan Language Model.
@@ -128,55 +196,15 @@ function SampleModel(name::AbstractString, model::AbstractString,
         throw(StanModelError(name, String(take!(error_output))))
     end
 
-    SampleModel(name, model, 
-        # num_threads
-        4,
-        # check_num_chains, use_cpp_chains
-        true, false, 
-        # num_cpp_chains
-        1,
-        # num_julia_chains
-        4,
-        # num_chains
-        4,
-        # num_samples, num_warmups, save_warmups
-        1000, 1000, false,
-        # thin, seed, refresh, init_bound
-        1, -1, 100, 2,
-        # Adapt fields
-        # engaged, save_metric, gamma, delta, kappa, t0, init_buffer, term_buffer, window
-        true, false, 0.05, 0.8, 0.75, 10, 75, 50, 25,
-        # algorithm fields
-        :hmc,                          # or :static
-        # engine, max_depth
-        :nuts, 10,
-        # Static engine specific fields
-        2pi,
-        # metric, metric_file, stepsize, stepsize_jitter
-        :diag_e, "", 1.0, 0.0,
+    fields = merge(SAMPLE_DEFAULTS, (;
+        name, model, output_base, tmpdir, exec_path, cmdstan_home,
+        bridge_path = "",
+        data_file = AbstractString[], init_file = AbstractString[],
+        cmds = Cmd[], sample_file = String[], log_file = String[],
+        diagnostic_file = String[],
+    ))
 
-        # Ouput settings
-        output_base,                   # Output base
-        tmpdir,                        # Tmpdir settings
-        exec_path,                     # exec_path
-        "",                            # BridgeStan path
-
-        true,                          # Use JSON for cmdstan input files
-        AbstractString[],              # Data files
-        AbstractString[],              # Init files
-
-        Cmd[],                         # Command lines
-        String[],                      # Sample .csv files 
-        String[],                      # Log .log files
-        String[],                      # Diagnostic files
-        false,                         # Save adatation metrics in JSON file
-        6,                             # Default number of sig_figs
-        true,                          # Create stansummary result
-        false,                         # Display stansummary result
-        cmdstan_home,
-        false,                         # Show logging
-        false                          # Save diagnostics
-    )
+    SampleModel((fields[f] for f in fieldnames(SampleModel))...)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", m::SampleModel)

@@ -101,8 +101,9 @@ function StanSample.inferencedata(m::SampleModel;
 
     # Extract warmup values in separate groups
     if include_warmup
-        warmup_indices = 1:m.num_warmups
-        sample_indices = (1:m.num_samples) .+ m.num_warmups
+        n_warmups = cld(m.num_warmups, m.thin)
+        warmup_indices = 1:n_warmups
+        sample_indices = (1:cld(m.num_samples, m.thin)) .+ n_warmups
         idata = let
             idata_warmup = idata[draw=warmup_indices]
             idata_postwarmup = idata[draw=sample_indices]

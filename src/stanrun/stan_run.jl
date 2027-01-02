@@ -24,6 +24,12 @@ See extended help for other keyword arguments ( `??stan_sample` ).
 
 # Extended help
 
+Each call starts from the default settings shown below. Keyword arguments apply
+to that call only and are not remembered for the next one. Settings assigned
+directly to a field, e.g. `m.num_samples = 500`, are reset as well: pass them as
+keyword arguments instead. After the call the model holds the settings that were
+used, which is what e.g. `read_samples()` relies on.
+
 ### Additional configuration keyword arguments
 ```julia
 * `num_threads=4`                      # Update number of c++ threads.
@@ -42,6 +48,8 @@ See extended help for other keyword arguments ( `??stan_sample` ).
 
 * `thin=1`                             # Set thinning value.
 * `seed=-1`                            # Set seed value.
+* `init_bound=2`                       # Bound for initial values, used for
+                                       # all parameters if no `init` is given.
 
 * `engaged=true`                       # Adaptation engaged.
 * `gamma=0.05`                         # Adaptation regularization scale.
@@ -54,8 +62,8 @@ See extended help for other keyword arguments ( `??stan_sample` ).
 
 * `algorithm=:hmc`                     # Sampling algorithm.
 * `engine=:nuts`                       # :nuts or :static.
-* `max_depth=10`                       # Max tree depth for :nuts engine.
-* `int_time=2 * pi`                    # Integration time for :static engine.
+* `max_depth=10`                       # Max tree depth, :nuts engine only.
+* `int_time=2 * pi`                    # Integration time, :static engine only.
 
 * `metric=:diag_e`                     # Geometry of manifold setting:
                                        # :diag_e, :unit_e or :dense_e.
@@ -92,13 +100,9 @@ subsequent read times).
 """
 function stan_run(m::T; kwargs...) where {T <: CmdStanModels}
 
+    # Settings of a previous call should not affect this one (issue #82)
+    reset_settings!(m)
     handle_keywords!(m, kwargs)
-
-    m.show_logging = false
-    if :show_logging in keys(kwargs)
-        m.show_logging = kwargs[:show_logging]
-    end
-
 
     # Diagnostics files requested?
     diagnostics = false
