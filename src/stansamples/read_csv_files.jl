@@ -33,11 +33,10 @@ function read_csv_files(m::SampleModel, output_format::Symbol;
   name_base ="_chain"
 
   # How many samples?
+  # Cmdstan thins warmup and samples separately and keeps the first of each
+  n_samples = cld(m.num_samples, m.thin)
   if m.save_warmup
-    n_samples = floor(Int,
-      (m.num_samples+m.num_warmups)/m.thin)
-  else
-    n_samples = floor(Int, m.num_samples/m.thin)
+    n_samples += cld(m.num_warmups, m.thin)
   end
   
   init_a3d = true

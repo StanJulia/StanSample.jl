@@ -7,4 +7,4 @@ path = ".."
 
 [compat]
 Documenter = "1"
-StanSample = "7"
+StanSample = "8"

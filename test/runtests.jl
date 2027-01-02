@@ -170,6 +170,10 @@ if haskey(ENV, "CMDSTAN") || haskey(ENV, "JULIA_CMDSTAN_HOME")
   ##  println()
   ##end
   
+  @testset "Settings are reset on each call" begin
+    include(joinpath(TestDir, "test_reset_settings/test_reset_settings.jl"))
+  end
+
   test_keywords = [
     "test_keywords/test_bernoulli_keyedarray_01.jl",
     "test_keywords/test_bernoulli_keyedarray_02.jl",
