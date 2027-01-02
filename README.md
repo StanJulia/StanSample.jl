@@ -2,7 +2,7 @@
 
 | **Project Status**          | **Documentation** |  **Build Status** |
 |:---------------------------:|:-----------------:|:-----------------:|
-|![][project-status-img] | [![][docs-dev-img]][docs-dev-url] | ![][CI-build] |
+|![][project-status-img] | [![][docs-stable-img]][docs-stable-url] [![][docs-dev-img]][docs-dev-url] | [![][CI-build]][CI-url] [![][codecov-img]][codecov-url] |
 
 [docs-dev-img]: https://img.shields.io/badge/docs-dev-blue.svg
 [docs-dev-url]: https://stanjulia.github.io/StanSample.jl/dev
@@ -10,7 +10,11 @@
 [docs-stable-img]: https://img.shields.io/badge/docs-stable-blue.svg
 [docs-stable-url]: https://stanjulia.github.io/StanSample.jl/stable
 
-[CI-build]: https://github.com/stanjulia/StanSample.jl/workflows/CI/badge.svg?branch=master
+[CI-build]: https://github.com/StanJulia/StanSample.jl/actions/workflows/CI.yml/badge.svg?branch=master
+[CI-url]: https://github.com/StanJulia/StanSample.jl/actions/workflows/CI.yml
+
+[codecov-img]: https://codecov.io/gh/StanJulia/StanSample.jl/branch/master/graph/badge.svg
+[codecov-url]: https://codecov.io/gh/StanJulia/StanSample.jl
 
 [issues-url]: https://github.com/stanjulia/StanSample.jl/issues
 
