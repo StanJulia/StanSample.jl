@@ -1,4 +1,4 @@
-# StanSample v7.10
+# StanSample v8
 
 | **Project Status**          | **Documentation** |  **Build Status** |
 |:---------------------------:|:-----------------:|:-----------------:|
@@ -20,18 +20,25 @@
 
 StanSample.jl wraps `cmdstan`'s `sample` method to generate draws from a Stan Language Program. It is the primary workhorse in the StanJulia ecosystem.
 
-StanSample.jl v7.8.0 supports the new save_metric and save_cmdstan_config command keywords.
+Use `read_samples()` to get the draws in one of several formats, e.g. as a DataFrame, NamedTuple, KeyedArray or MCMCChains object, see `??read_samples`. The `:nesteddataframe` format supports arrays, tuples and complex values.
 
-StanSample.jl v7.6 supports recent enhancements to the Stan Language visible in the output files (.csv files). It supports array, tuples and complex values in `output_format=:nesteddataframe`.
+With InferenceObjects.jl loaded, `inferencedata(model)` creates an InferenceData object.
 
-StanSample.jl v7 supports InferenceObjects.jl as a package extension. Use `inferencedata(model)` to create an InferenceData object. See also note 1 below. An example Pluto notebook can be found [here](https://github.com/StanJulia/StanExampleNotebooks.jl/blob/main/notebooks/DimensionalData/dimensionaldata.jl)
+Each call to `stan_sample()` starts from the default settings. This changed in v8, see [Settings apply to one call](#settings-apply-to-one-call) and the [v8 release notes](#version-800) if you are upgrading.
+
+Pluto notebooks with examples can be found in [StanExampleNotebooks.jl](https://github.com/StanJulia/StanExampleNotebooks.jl).
 
 ## Notes
 
-1. Use of both InferenceObjects.jl and the `read_samples()` output_format options :dimarray and :dimarrays (based on DimensionalData.jl) creates a conflict. Hence these output_format options are no longer included. See the example Pluto notebook `test_dimarray.jl`in [StanExampleNotebooks.jl](https://github.com/StanJulia/StanExampleNotebooks.jl) for an example how to still use that option. At some point in time InferenceObjects.jl might provide an alternative way to create a stacked DataFrame and/or DimensionalData object.
+1. The `read_samples()` formats `:dimarray` and `:dimarrays` (based on DimensionalData.jl) are not loaded by default because they conflict with InferenceObjects.jl. To use them, install DimensionalData.jl and include the file that defines them:
+    ```Julia
+    using StanSample, DimensionalData
+    include(joinpath(pkgdir(StanSample), "src", "utils", "dimarray.jl"))
+    da = read_samples(sm, :dimarray)
+    ```
+    See also this [example notebook](https://github.com/StanJulia/StanExampleNotebooks.jl/blob/main/notebooks/DimensionalData/dimensionaldata.jl).
 
-2. I've removed BridgeStan.jl from StanSample.jl. Two example Pluto notebooks,  `test_bridgestan.jl` and
-`bridgestan_stansample_example.jl` in [StanExampleNotebooks.jl](https://github.com/StanJulia/StanExampleNotebooks.jl/tree/main/notebooks/BridgeStan) demonstrate how BridgeStan can be used.
+2. StanSample.jl does not include support for BridgeStan. Two older [example notebooks](https://github.com/StanJulia/StanExampleNotebooks.jl/tree/main/notebooks/BridgeStan), written for StanSample v7.4, show how to use BridgeStan next to StanSample.jl.
 
 ## Prerequisites
 
@@ -60,15 +67,15 @@ From cmdstan-2.28.0 onwards it is possible to use C++ threads to run multiple ch
 rc = stan_sample(_your_model_; use_cpp_chains=true, [ data | init | ...])
 ```
 
-To enable multithreading in `cmdstan` specify this before the build process of `cmdstan`, i.e. before running `make -j9 build`. I typically create a `path_to_my_cmdstan_directory/make/local` file containing `STAN_THREADS=true`. You can see an example in `.github/CI.yml` script.
+To enable multithreading in `cmdstan` specify this before the build process of `cmdstan`, i.e. before running `make -j9 build`. I typically create a `path_to_my_cmdstan_directory/make/local` file containing `STAN_THREADS=true`. You can see an example in the `.github/workflows/CI.yml` script.
 
 By default in either case `num_chains=4`. See `??stan_sample` for all keyword arguments. Internally, `num_chains` will be copied to either `num_cpp_chains` or `num_julia_chains`.
 
 Currently I do not suggest to use both C++ and Julia level chains. Based on the value of `use_cpp_chains` (true or false) the `stan_sample()` method will set either `num_cpp_chains=num_chains; num_julia_chains=1` or `num_julia_chains=num_chains;num_cpp_chain=1`.
 
-This default behavior can be disabled by setting the postional `check_num_chains` argument in the call to `stan_sample()` to `false`.
+This default behavior can be disabled by setting the `check_num_chains` keyword argument in the call to `stan_sample()` to `false`.
 
-Threads on C++ level can be used in multiple ways, e.g. to run separate chains and to speed up certain operations. By default StanSample.jl's SampleModel sets the C++ num_threads to 4.
+Threads on C++ level can be used in multiple ways, e.g. to run separate chains and to speed up certain operations. With `use_cpp_chains=true`, pass `num_threads` to `stan_sample()` to set the number of threads, e.g. `num_threads=4`. If it is not given, cmdstan uses a single thread.
 
 See the (updated for cmdstan-2.29.0) RedCardsStudy example [graphs](https://github.com/StanJulia/Stan.jl/tree/master/Examples/RedCardsStudy/graphs) in Stan.jl and [here](https://discourse.mc-stan.org/t/stan-num-threads-and-num-threads/25780/5?u=rob_j_goedman) for more details, in particular with respect to just enabling threads and including TBB or not on Intel, and also some indications of the performance on an Apple's M1/ARM processor running native (not using Rosetta and without Intel's TBB). 
 
@@ -93,7 +100,7 @@ rc = stan_sample(sm; data, settings...)
 This package is registered. It can be installed with:
 
 ```Julia
-pkg> add StanSample.jl
+pkg> add StanSample
 ```
 
 ## Usage
@@ -106,7 +113,9 @@ using StanSample
 
 See the docstrings (in particular `??StanSample`) for more help.
 
-## Versions 
+## Versions
+
+See also the [releases](https://github.com/StanJulia/StanSample.jl/releases).
 
 ### Version 8.0.0
 
