@@ -127,13 +127,14 @@ Up to v7, `stan_sample()` stored each keyword argument in the SampleModel and ne
 4. `max_depth` no longer needs `engine=:nuts` to be given as well; before, cmdstan stopped with an error.
 5. `int_time` without `engine=:static`, and `max_depth` with it, now give a warning. Before, they were silently ignored.
 6. `init_bound` is now passed to cmdstan. Before, it had no effect.
-7. StanBase v5 is supported.
+7. `read_summary()` and `describe()` now return the summary of the latest `stan_sample()` call. Before, they kept returning the summary of the first one.
+8. StanBase v5 is supported.
 
 What to change in your code:
 
 1. If you set a keyword once and relied on it in later calls, e.g. `num_chains=2`, pass it in each call.
 2. If you assign settings directly, e.g. `sm.num_samples = 500`, pass them as keyword arguments. Assigned values are reset at the start of `stan_sample()`.
-3. Results obtained in v7 with `thin`, or with several calls on the same model with different `num_samples`, `num_warmups`, `save_warmup` or `thin`, are worth checking.
+3. Summaries obtained in v7 after calling `stan_sample()` again on the same model are worth checking, as are results obtained with `thin`, or with several calls on the same model with different `num_samples`, `num_warmups`, `save_warmup` or `thin`.
 
 ### Version 7.9-7.10
 

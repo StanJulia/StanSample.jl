@@ -122,6 +122,9 @@ function stan_run(m::T; kwargs...) where {T <: CmdStanModels}
         end
     end
 
+    # Remove an existing summary, `read_summary()` creates it again when needed
+    rm(m.output_base * "_summary.csv"; force=true)
+
     # Create cmdstan data & init input files (.json or .R)
     m.data_file = String[]
     m.init_file = String[]

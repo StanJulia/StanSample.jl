@@ -102,3 +102,17 @@ end
     @test size(idata.posterior.x) == (334, 4, 2)
     @test size(idata.warmup_posterior.x) == (167, 4, 2)
 end
+
+@testset "Summary belongs to the latest call" begin
+    sm2 = SampleModel("summary", "
+        data { real mu; }
+        parameters { real y; }
+        model { y ~ normal(mu, 1); }
+    ")
+    for mu in (0.0, 100.0)
+        stan_sample(sm2; data=Dict("mu" => mu))
+        sdf = read_summary(sm2)
+        @test only(sdf[sdf.parameters .== :y, :mean]) ≈ mu atol=1
+        @test only(describe(sm2, [:y]).mean) ≈ mu atol=1
+    end
+end
