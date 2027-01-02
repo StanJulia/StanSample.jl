@@ -32,7 +32,8 @@ used, which is what e.g. `read_samples()` relies on.
 
 ### Additional configuration keyword arguments
 ```julia
-* `num_threads=4`                      # Update number of c++ threads.
+* `num_threads=1`                      # Number of C++ threads, only used if
+                                       # `use_cpp_chains=true`.
 * `check_num_chains=true`              # Check for C++ chains or Julia level chains
 * `num_cpp_chains=1`                   # Update number of c++ chains.
 * `num_julia_chains=1`                 # Update number of Julia chains.
@@ -89,8 +90,8 @@ method will set either `num_cpp_chains=num_chains; num_julia_chains=1`
 `false` to prevent this default behavior.
 
 Threads on C++ level can be used in multiple ways, e.g. to run separate 
-chains and to speed up certain operations. By default StanSample.jl's 
-SampleModel sets the C++ num_threads to 4. See the `graphs` subdirectory
+chains and to speed up certain operations. By default cmdstan uses a single 
+thread, pass e.g. `num_threads=4` to use more. See the `graphs` subdirectory
 in the RedCardsStudy in the Examples directory for an example.
 
 Typically, a user should consider to generate outputs with sig_figs=18 so that
