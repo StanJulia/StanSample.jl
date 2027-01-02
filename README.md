@@ -127,6 +127,7 @@ Up to v7, `stan_sample()` stored each keyword argument in the SampleModel and ne
 4. `max_depth` no longer needs `engine=:nuts` to be given as well; before, cmdstan stopped with an error.
 5. `int_time` without `engine=:static`, and `max_depth` with it, now give a warning. Before, they were silently ignored.
 6. `init_bound` is now passed to cmdstan. Before, it had no effect.
+7. StanBase v5 is supported.
 
 What to change in your code:
 
