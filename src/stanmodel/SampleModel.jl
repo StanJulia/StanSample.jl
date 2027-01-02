@@ -88,7 +88,7 @@ end
 # Fields not listed here (name, file paths, commands) are not settings.
 const SAMPLE_DEFAULTS = (
     # Threads and chains
-    num_threads = 4,
+    num_threads = 1,                   # cmdstan's default
     check_num_chains = true,
     use_cpp_chains = false,
     num_cpp_chains = 1,
